@@ -83,7 +83,7 @@ select.inp option{background:#0F1018}
 .lbl{display:block;font-size:12px;color:${C.dim};margin-bottom:6px;font-weight:500}
 .chip{border:1px solid ${C.line};background:transparent;color:${C.dim};border-radius:999px;padding:6px 13px;font-size:12px;font-weight:500}
 .chip.on{color:${C.cyan};border-color:rgba(255,197,61,.5);background:rgba(255,197,61,.1)}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.badge{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
 .badge i{width:6px;height:6px;border-radius:50%;display:inline-block}
 .row{display:grid;align-items:center;padding:13px 16px;border-bottom:1px solid ${C.line};font-size:14px}
 .row:last-child{border-bottom:0}
@@ -106,6 +106,21 @@ select.inp option{background:#0F1018}
 .menu{position:absolute;right:0;top:calc(100% + 6px);background:#25222B;border:1px solid ${C.line};border-radius:12px;padding:6px;z-index:20;min-width:100%}
 .menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#fff;padding:10px 12px;border-radius:8px;font-size:14px}
 .menu button:hover,.menu button.on{background:rgba(255,197,61,.12);color:${C.cyan}}
+
+.sidebar{display:none}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:24px}
+.drev{grid-column:1/-1;text-align:center;margin:20px 0 28px}
+@media(min-width:900px){
+ .app{max-width:none;display:grid;grid-template-columns:248px minmax(0,1fr);padding:0}
+ .sidebar{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;border-right:1px solid ${C.line};padding:24px 14px}
+ .col{padding:0 44px 56px;max-width:1240px;width:100%}
+ .top{justify-content:flex-end;padding:22px 0 8px}.top .mbtn,.top .toplogo{display:none}
+ .bnav,.drawer{display:none}
+ .dgrid{grid-template-columns:1fr 1fr 1.25fr;gap:18px;margin-top:28px}
+ .drev{grid-column:auto;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;background:#1F1C23;border:1px solid #27242B;border-radius:12px;padding:20px 22px}
+ .dchart{margin-top:22px;background:#1F1C23;border:1px solid #27242B;border-radius:12px;padding:22px 26px 14px}
+  .menu{left:auto;right:0}
+}
 .layout{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
 .side{position:sticky;top:0;height:100vh;border-right:1px solid ${C.line};background:${C.bg2};padding:20px 14px;display:flex;flex-direction:column;gap:4px}
 .nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:${C.dim};font-size:14px;font-weight:500;text-align:left;width:100%}
@@ -436,8 +451,15 @@ function cumulative(total, n, seed) {
 }
 
 /* gráfico de área dourado com marcadores, como no print */
+function useWide() {
+  const q = "(min-width: 900px)";
+  const [w, setW] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => { const m = window.matchMedia(q); const f = () => setW(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  return w;
+}
 function Area({ data }) {
-  const W = 400, H = 340, L = 46, R = 14, T = 12, B = 14;
+  const wide = useWide();
+  const W = wide ? 1040 : 400, H = wide ? 400 : 340, L = wide ? 56 : 46, R = 14, T = 12, B = 14;
   const m = Math.max(...data, 1);
   const raw = (m * 1.05) / 5, pw = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((k) => k * pw).find((v) => v >= raw);
@@ -449,7 +471,7 @@ function Area({ data }) {
   const base = H - B;
   const line = data.map((v, i) => `${x(i)},${y(v)}`).join(" L");
   const area = `M${x(0)},${base} L${line} L${x(n - 1)},${base} Z`;
-  const vx = Array.from({ length: 6 }, (_, i) => L + ((W - L - R) * (i + 1)) / 7.4);
+  const vx = Array.from({ length: wide ? 14 : 6 }, (_, i) => L + ((W - L - R) * (i + 1)) / (wide ? 15.4 : 7.4));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Faturamento líquido acumulado no período" style={{ display: "block" }}>
       <defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E9B93F" stopOpacity=".92" /><stop offset="1" stopColor="#E9B93F" stopOpacity=".12" /></linearGradient></defs>
@@ -494,15 +516,15 @@ function Overview({ charges, balance }) {
           {dd && <div className="menu" role="listbox">{Object.entries(PERIODS).map(([k, [l]]) => <button key={k} role="option" aria-selected={k === period} className={k === period ? "on" : ""} onClick={() => { setPeriod(k); setDd(false); }}>{l}</button>)}</div>}
         </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 14, marginTop: 24 }}>
+      <div className="dgrid">
         {card("Saldo disponível", balance.available)}
         {card("Saldo pendente", balance.pending)}
-      </div>
-      <div style={{ textAlign: "center", margin: "34px 0 28px" }}>
+      <div className="drev">
         <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.01em" }}>{mask(net)}</div>
         <div style={{ fontSize: 16, fontWeight: 500, color: "#D9D7DC", marginTop: 6 }}>Faturamento Líquido</div>
       </div>
-      <Area data={series} />
+      </div>
+      <div className="dchart"><Area data={series} /></div>
     </div>
   );
 }
@@ -807,24 +829,31 @@ export default function NexusPay() {
       {phase === "kyc" && <Onboarding onDone={(n, submitted) => { setMerchant(n || "Sua empresa"); setKyc(submitted ? "under_review" : "pending"); setPhase("app"); }} />}
       {phase === "app" && (
         <div className="app">
+          <aside className="sidebar" aria-label="Menu principal">
+            <div style={{ padding: "4px 8px 22px" }}><Logo size={26} /></div>
+            {NAV.map(([k, l]) => (
+              <button key={k} className={`nav ${tab === k ? "on" : ""}`} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>{l}</button>
+            ))}
+            <div style={{ marginTop: "auto", padding: 12, borderRadius: 12, background: "rgba(255,255,255,.04)", fontSize: 12 }}>
+              <div style={{ fontWeight: 600, marginBottom: 6 }}>{merchant}</div>
+              <span className="badge" style={{ color: kyc === "approved" ? C.ok : C.warn, background: (kyc === "approved" ? C.ok : C.warn) + "1f" }}>
+                <i style={{ background: kyc === "approved" ? C.ok : C.warn }} />{kyc === "approved" ? "Conta aprovada" : "Modo teste"}
+              </span>
+            </div>
+          </aside>
+          <div className="col">
           <header className="top">
-            <button className="ico" aria-label="Abrir menu" onClick={() => setMenu(true)}><Ico n="menu" size={26} sw={1.7} /></button>
-            <Logo size={19} />
+            <button className="ico mbtn" aria-label="Abrir menu" onClick={() => setMenu(true)}><Ico n="menu" size={26} sw={1.7} /></button>
+            <span className="toplogo"><Logo size={19} /></span>
             <button className="ico" aria-label="Notificações"><Ico n="bell" size={26} /></button>
           </header>
           {menu && (
             <div className="drawer" onClick={() => setMenu(false)}>
-              <aside aria-label="Menu principal" onClick={(e) => e.stopPropagation()}>
-                <div style={{ padding: "4px 8px 22px" }}><Logo size={32} /></div>
+              <aside aria-label="Menu" onClick={(e) => e.stopPropagation()}>
+                <div style={{ padding: "4px 8px 22px" }}><Logo size={26} /></div>
                 {NAV.map(([k, l]) => (
-                  <button key={k} className={`nav ${tab === k ? "on" : ""}`} onClick={() => { go(k); setMenu(false); }} aria-current={tab === k ? "page" : undefined}>{l}</button>
+                  <button key={k} className={`nav ${tab === k ? "on" : ""}`} onClick={() => { go(k); setMenu(false); }}>{l}</button>
                 ))}
-                <div style={{ marginTop: "auto", padding: 12, borderRadius: 12, background: "rgba(255,255,255,.04)", fontSize: 12 }}>
-                  <div style={{ fontWeight: 600, marginBottom: 6 }}>{merchant}</div>
-                  <span className="badge" style={{ color: kyc === "approved" ? C.ok : C.warn, background: (kyc === "approved" ? C.ok : C.warn) + "1f" }}>
-                    <i style={{ background: kyc === "approved" ? C.ok : C.warn }} />{kyc === "approved" ? "Conta aprovada" : "Modo teste"}
-                  </span>
-                </div>
               </aside>
             </div>
           )}
@@ -841,6 +870,7 @@ export default function NexusPay() {
             {tab === "balance" && <Balance balance={balance} payouts={payouts} onPayout={handlePayout} kyc={kyc} setKyc={setKyc} />}
             {tab === "dev" && <Developers kyc={kyc} />}
           </main>
+          </div>
           <nav className="bnav" aria-label="Navegação">
             {[["overview", "home", "Início"], ["charges", "box", "Cobranças"], ["balance", "growth", "Saldo"], ["dev", "gear", "Developers"]].map(([k, ic, l]) => (
               <button key={k} className={tab === k ? "on" : ""} aria-label={l} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}><Ico n={ic} size={30} sw={1.9} /></button>
