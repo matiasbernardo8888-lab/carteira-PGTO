@@ -1022,7 +1022,8 @@ export default function NexusPay() {
     setBalance((b) => ({ ...b, available: b.available - amount - fee }));
   };
   const netTop = charges.filter((c) => c.status === "paid").reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
-  const nm = cu.name ?? merchant;
+  const nm = cu.name || merchant;
+  const setName = (x) => setCu({ ...cu, name: x });
   const metaTop = cu.meta ?? 10000000;
   const topVal = cu.top ?? cu.net ?? netTop;
   const go = (t, withNew) => { setTab(t); setOpenNew(!!withNew); };
@@ -1053,13 +1054,14 @@ export default function NexusPay() {
               <span><Ed v={topVal} set={(x) => setCu({ ...cu, top: x })} style={{ width: 100 }} /></span>
               <div className="meta"><i style={{ width: Math.min((topVal / (metaTop || 1)) * 100, 100) + "%" }} /></div>
               <span><Ed v={metaTop} set={(x) => setCu({ ...cu, meta: x })} style={{ width: 110 }} /></span>
-              <div className="upill"><span className="av"><Ico n="user" size={22} /></span><b>{nm}</b><Ico n="chev" size={16} sw={2.4} /></div>
+              <div className="upill"><span className="av"><Ico n="user" size={22} /></span><b><Ed v={nm} set={setName} kind="text" /></b><Ico n="chev" size={16} sw={2.4} /></div>
             </div>
           </header>
           {menu && (
             <div className="drawer" onClick={() => setMenu(false)}>
               <aside aria-label="Menu" onClick={(e) => e.stopPropagation()}>
                 <div style={{ padding: "4px 8px 22px" }}><Logo size={26} /></div>
+                <div style={{ padding: "0 8px 16px", fontWeight: 700, fontSize: 15 }}><div style={{ fontSize: 11, color: "#9A9A9E", fontWeight: 500 }}>Nome da empresa</div><Ed v={nm} set={setName} kind="text" /></div>
                 {NAV.map(([k, l]) => (
                   <button key={k} className={`nav ${tab === k ? "on" : ""}`} onClick={() => { go(k); setMenu(false); }}>{l}</button>
                 ))}
