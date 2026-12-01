@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { BANNER, COIN, BADGE } from "./assets.js";
 
 /* ───────────────────────────────────────────────────────────────
    APPLYFY — painel do lojista (protótipo com dados simulados)
@@ -121,6 +122,38 @@ select.inp option{background:#0F1018}
  .dchart{margin-top:22px;background:#1F1C23;border:1px solid #27242B;border-radius:12px;padding:22px 26px 14px}
   .menu{left:auto;right:0}
 }
+.mob{display:block}.desk{display:none}.dtop,.fab{display:none}
+@media(min-width:900px){
+ html,body{background:#0D0D0D}
+ .app{background:#0D0D0D;grid-template-columns:200px minmax(0,1fr)}
+ .sidebar{background:#141414;border-right:0;padding:16px 8px;gap:8px}
+ .slogo{padding:4px 6px 18px}
+ .sidebar .nav{height:40px;padding:0 10px;gap:10px;font-size:15px;font-weight:500;color:#fff;border-radius:12px}
+ .sidebar .nav:hover{background:rgba(255,255,255,.05)}
+ .sidebar .nav.on{background:#FFC642;color:#111;font-weight:700}
+ .sidebar .chv{color:#6d6d72;display:grid}
+ .indique{margin-top:auto;background:#fff;color:#111;border-radius:8px;padding:16px 10px;text-align:center;font-size:15px}
+ .col{padding:0 clamp(24px,5vw,96px) 56px;max-width:none}
+ .top{justify-content:flex-end;padding:14px 0;min-height:96px;box-sizing:border-box}
+ .mbell{display:none}
+ .dtop{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500}
+ .dtop .meta{width:255px;height:12px;border-radius:8px;background:#2F2F33;overflow:hidden}.dtop .meta i{display:block;height:100%;background:#FFC642}
+ .upill{display:flex;align-items:center;gap:10px;margin-left:18px}
+ .upill b{font-weight:700;font-size:15px}
+ .av{width:48px;height:48px;border-radius:50%;border:2px solid #FFC642;display:grid;place-items:center;color:#FFC642}
+ .mob{display:none}.desk{display:block}
+ .banner img{display:block;width:100%;height:auto;border-radius:14px}
+ .ob{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:12px;border:1.5px solid #3A3A3E;background:transparent;color:#fff;font-size:14px;font-weight:500}
+ .ob:hover{border-color:#FFC642}
+ .stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}
+ .g2c{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px}
+ .dcard{background:#141414;border-radius:16px;padding:30px 32px 28px}
+ .card{background:#141414;border-color:#232326}
+ .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;background:#FFC642;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+ .fab img{width:30px;height:auto}
+}
+@media(min-width:900px) and (max-width:1250px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2c{grid-template-columns:1fr}}
+
 .layout{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
 .side{position:sticky;top:0;height:100vh;border-right:1px solid ${C.line};background:${C.bg2};padding:20px 14px;display:flex;flex-direction:column;gap:4px}
 .nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:${C.dim};font-size:14px;font-weight:500;text-align:left;width:100%}
@@ -434,6 +467,21 @@ const I = {
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" {...F} /></>,
   eyeoff: <><path d="M3 3l18 18" /><path d="M10.6 5.1A9.5 9.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
   chev: <path d="m6 9 6 6 6-6" />,
+  grid: <><rect x="3" y="3" width="7.5" height="7.5" rx="1.8" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" /></>,
+  cart: <><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M2 3h3l2.4 11.5a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20.5 7H6" /></>,
+  dollar: <><circle cx="12" cy="12" r="9.2" /><path d="M14.6 9.3c-.4-.9-1.4-1.5-2.6-1.5-1.5 0-2.6.8-2.6 2 0 2.8 5.2 1.4 5.2 4.2 0 1.2-1.1 2-2.6 2-1.3 0-2.3-.6-2.7-1.6M12 6v1.8M12 16.2V18" /></>,
+  wallet: <><path d="M3 7a2 2 0 0 1 2-2h12v3" /><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z" /><circle cx="16" cy="14.5" r="1" {...F} /></>,
+  report: <><path d="M6 3h8l4 4v14H6V3Z" /><path d="M9 12v5M12 10v7M15 14v3" /></>,
+  users: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.3" /><path d="M17 14c2.4 0 4 1.8 4 4.5" /></>,
+  tag: <><path d="M3 12V4h8l10 10-8 8L3 12Z" /><circle cx="7.5" cy="8.5" r="1.1" {...F} /></>,
+  quiz: <><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M9 9h6M9 13h6M9 17h3" /></>,
+  cog: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  plug: <><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4" /></>,
+  star: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />,
+  cal: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M8 3v4M16 3v4M3.5 10h17" /></>,
+  db: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" /></>,
+  user: <><circle cx="12" cy="8.5" r="3.6" {...F} /><path {...F} d="M4.5 20.5c.6-4 3.8-6 7.5-6s6.9 2 7.5 6H4.5Z" /></>,
+  chevl: <path d="m15 6-6 6 6 6" />,
 };
 function Ico({ n, size = 26, sw = 1.9 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{I[n]}</svg>;
@@ -487,7 +535,7 @@ function Area({ data }) {
 
 /* ───────── DASHBOARD (réplica do print) ───────── */
 const PERIODS = { "1d": ["Hoje", 16, 11], "7d": ["Última semana", 46, 7], "30d": ["Últimos 30 dias", 58, 23], "3m": ["Últimos 3 meses", 64, 37] };
-function Overview({ charges, balance }) {
+function Overview({ charges, balance, merchant }) {
   const [period, setPeriod] = useState("7d");
   const [hide, setHide] = useState(false);
   const [dd, setDd] = useState(false);
@@ -505,7 +553,8 @@ function Overview({ charges, balance }) {
     </div>
   );
   return (
-    <div className="fade">
+    <>
+    <div className="fade mob">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginTop: 14 }}>
         <div>
           <h1 style={{ fontSize: 25, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-.01em" }}>Dashboard</h1>
@@ -525,6 +574,93 @@ function Overview({ charges, balance }) {
       </div>
       </div>
       <div className="dchart"><Area data={series} /></div>
+    </div>
+    <DeskDash charges={charges} merchant={merchant} />
+    </>
+  );
+}
+
+
+/* ───────── DASHBOARD DE COMPUTADOR (réplica do print) ───────── */
+function TxChart({ data }) {
+  const W = 1000, H = 400, L = 78, R = 26, T = 18, B = 26;
+  const m = Math.max(...data, 1);
+  const raw = (m * 1.1) / 4, pw = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * pw).find((v) => v >= raw);
+  const top = Math.ceil(m / step) * step;
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  const x = (i) => L + ((W - L - R) * i) / (data.length - 1);
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Transações por dia" style={{ display: "block" }}>
+      {ticks.map((t) => <line key={t} x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#fff" strokeOpacity=".05" />)}
+      <line x1={L} x2={L} y1={T - 6} y2={H - B + 14} stroke="#898989" />
+      {ticks.map((t) => <text key={"t" + t} x={L - 10} y={y(t) + 4} fill="#fff" fontSize="12" fontWeight="600" textAnchor="end">{"R$ " + t.toLocaleString("pt-BR")}</text>)}
+      <polyline points={data.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke="#FFC642" strokeWidth="2" strokeLinejoin="round" />
+      {data.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="5.5" fill="#141414" stroke="#FFC642" strokeWidth="2.2" />)}
+    </svg>
+  );
+}
+
+function DeskDash({ charges, merchant }) {
+  const [period, setPeriod] = useState("7d");
+  const [dd, setDd] = useState(false);
+  const paid = charges.filter((c) => c.status === "paid");
+  const gross = paid.reduce((s, c) => s + c.amount, 0);
+  const net = paid.reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const ontem = paid.filter((c) => new Date(c.at).toDateString() === y.toDateString()).reduce((s, c) => s + c.amount, 0);
+  const done = charges.filter((c) => c.status !== "pending").length;
+  const approvedPct = done ? Math.round((paid.length / done) * 100) : 0;
+  const refunded = charges.filter((c) => c.status === "refunded").reduce((s, c) => s + c.amount, 0);
+  const refundPct = gross + refunded ? (refunded / (gross + refunded)) * 100 : 0;
+  const [label, , seed] = PERIODS[period];
+  const days = useMemo(() => { const c = cumulative(net / 100, 8, seed); return c.map((v, i) => Math.max(v - (c[i - 1] || 0), 0)); }, [net, seed]);
+  const stat = (ic, lbl, val) => (
+    <div className="dcard">
+      <Ico n={ic} size={28} sw={1.7} />
+      <div style={{ fontSize: 13, marginTop: 14, color: "#EDEDED" }}>{lbl}</div>
+      <div style={{ fontSize: 26, fontWeight: 800, marginTop: 10, letterSpacing: "-.01em" }}>{val}</div>
+    </div>
+  );
+  const bar = (lbl, right, pct) => (
+    <div style={{ marginBottom: 26 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, marginBottom: 12 }}><span>{lbl}</span><span style={{ color: "#9A9A9E", fontSize: 14 }}>{right}</span></div>
+      <div style={{ height: 11, borderRadius: 8, background: "#333337", overflow: "hidden" }}><div style={{ width: Math.min(pct, 100) + "%", height: "100%", background: "#FFC642", borderRadius: 8 }} /></div>
+    </div>
+  );
+  return (
+    <div className="fade desk">
+      <div className="banner"><img src={BANNER} alt="A elite do mercado tem um novo ponto de encontro." /></div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, margin: "20px 0 18px", flexWrap: "wrap" }}>
+        <div>
+          <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.02em" }}>Olá, {merchant}</h1>
+          <p style={{ fontSize: 16, marginTop: 2 }}>Acompanhe o histórico de sua conta</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, position: "relative" }}>
+          <button className="ob" aria-haspopup="listbox" aria-expanded={dd} onClick={() => setDd(!dd)}><Ico n="cal" size={18} sw={1.8} />{label}</button>
+          <button className="ob" style={{ width: 180, justifyContent: "flex-start" }}>Produtos</button>
+          {dd && <div className="menu" role="listbox" style={{ top: "calc(100% + 6px)", right: 190, left: "auto", minWidth: 190 }}>{Object.entries(PERIODS).map(([k, [l]]) => <button key={k} role="option" aria-selected={k === period} className={k === period ? "on" : ""} onClick={() => { setPeriod(k); setDd(false); }}>{l}</button>)}</div>}
+        </div>
+      </div>
+      <div className="stats4">
+        {stat("dollar", "Valor líquido", brl(net))}
+        {stat("cart", "Vendas", String(paid.length))}
+        {stat("db", "Ticket médio", brl(paid.length ? Math.round(gross / paid.length) : 0))}
+        {stat("cal", "Vendas ontem", brl(ontem))}
+      </div>
+      <div className="g2c">
+        <div className="dcard" style={{ padding: "40px 46px 30px" }}>
+          <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 30 }}>Transações</div>
+          <TxChart data={days} />
+        </div>
+        <div className="dcard" style={{ padding: "34px 32px" }}>
+          <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 14 }}>Saúde da conta</div>
+          {bar("Pagamentos aprovados", brl(gross), approvedPct)}
+          {bar("Reembolsos", refundPct.toFixed(2).replace(".", ",") + "%", refundPct)}
+          {bar("Chargeback", "0,00%", 0)}
+        </div>
+      </div>
     </div>
   );
 }
@@ -785,6 +921,15 @@ function Developers({ kyc }) {
 // Para religar a tela de entrada e o KYC, troque para false.
 const SKIP_AUTH = true;
 
+const DNAV = [
+  ["Dashboard", "grid", "overview"], ["Marketplace", "cart", "soon:Marketplace"], ["Vendas", "dollar", "charges", 1], ["Financeiro", "wallet", "balance", 1],
+  ["Relatórios", "report", "soon:Relatórios", 1], ["Clientes", "users", "soon:Clientes", 1], ["Produtos", "tag", "links", 1], ["Quiz", "quiz", "soon:Quiz"],
+  ["Configurações", "cog", "soon:Configurações", 1], ["Integrações", "plug", "dev"],
+];
+function Soon({ title }) {
+  return <div className="fade"><Head title={title} sub="Esta área ainda não faz parte do protótipo." /><div className="card" style={{ padding: 28, color: C.dim }}>Em breve.</div></div>;
+}
+
 const NAV = [
   ["overview", "Visão geral", "◈"], ["charges", "Cobranças", "⇄"], ["links", "Links", "⌁"],
   ["balance", "Saldo", "◎"], ["dev", "Developers", "‹›"],
@@ -820,6 +965,7 @@ export default function NexusPay() {
     setPayouts((p) => [{ id: "po_" + Math.random().toString(16).slice(2, 10), amount, fee, status: "processing", at: new Date().toISOString() }, ...p]);
     setBalance((b) => ({ ...b, available: b.available - amount - fee }));
   };
+  const netTop = charges.filter((c) => c.status === "paid").reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
   const go = (t, withNew) => { setTab(t); setOpenNew(!!withNew); };
 
   return (
@@ -830,22 +976,26 @@ export default function NexusPay() {
       {phase === "app" && (
         <div className="app">
           <aside className="sidebar" aria-label="Menu principal">
-            <div style={{ padding: "4px 8px 22px" }}><Logo size={26} /></div>
-            {NAV.map(([k, l]) => (
-              <button key={k} className={`nav ${tab === k ? "on" : ""}`} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>{l}</button>
+            <div className="slogo"><Logo size={26} /></div>
+            {DNAV.map(([l, ic, k, ch]) => (
+              <button key={l} className={`nav ${tab === k ? "on" : ""}`} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>
+                <Ico n={ic} size={19} sw={1.8} /><span style={{ flex: 1 }}>{l}</span>{ch ? <span className="chv"><Ico n="chevl" size={14} sw={2} /></span> : null}
+              </button>
             ))}
-            <div style={{ marginTop: "auto", padding: 12, borderRadius: 12, background: "rgba(255,255,255,.04)", fontSize: 12 }}>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>{merchant}</div>
-              <span className="badge" style={{ color: kyc === "approved" ? C.ok : C.warn, background: (kyc === "approved" ? C.ok : C.warn) + "1f" }}>
-                <i style={{ background: kyc === "approved" ? C.ok : C.warn }} />{kyc === "approved" ? "Conta aprovada" : "Modo teste"}
-              </span>
-            </div>
+            <div className="indique"><div style={{ fontWeight: 700, display: "flex", gap: 8, alignItems: "center", justifyContent: "center" }}><Ico n="star" size={16} sw={1.8} />Indique e Ganhe</div><div style={{ marginTop: 8, fontSize: 15 }}>Saiba mais</div></div>
           </aside>
           <div className="col">
           <header className="top">
             <button className="ico mbtn" aria-label="Abrir menu" onClick={() => setMenu(true)}><Ico n="menu" size={26} sw={1.7} /></button>
             <span className="toplogo"><Logo size={19} /></span>
-            <button className="ico" aria-label="Notificações"><Ico n="bell" size={26} /></button>
+            <button className="ico mbell" aria-label="Notificações"><Ico n="bell" size={26} /></button>
+            <div className="dtop">
+              <img src={COIN} alt="" width="26" height="30" style={{ objectFit: "contain" }} />
+              <span>{brl(netTop)}</span>
+              <div className="meta"><i style={{ width: Math.min(netTop / 1000000 * 100, 100) + "%" }} /></div>
+              <span>R$ 10.000,00</span>
+              <div className="upill"><span className="av"><Ico n="user" size={22} /></span><b>{merchant}</b><Ico n="chev" size={16} sw={2.4} /></div>
+            </div>
           </header>
           {menu && (
             <div className="drawer" onClick={() => setMenu(false)}>
@@ -864,13 +1014,15 @@ export default function NexusPay() {
                 <button className="btn2" onClick={() => setKyc("approved")}>Simular aprovação (demo)</button>
               </div>
             )}
-            {tab === "overview" && <Overview charges={charges} balance={balance} />}
+            {tab === "overview" && <Overview charges={charges} balance={balance} merchant={merchant} />}
+            {tab.startsWith("soon:") && <Soon title={tab.slice(5)} />}
             {tab === "charges" && <Charges key={String(openNew)} charges={charges} onCreate={handleCharge} autoOpen={openNew} />}
             {tab === "links" && <Links links={links} setLinks={setLinks} />}
             {tab === "balance" && <Balance balance={balance} payouts={payouts} onPayout={handlePayout} kyc={kyc} setKyc={setKyc} />}
             {tab === "dev" && <Developers kyc={kyc} />}
           </main>
           </div>
+          <div className="fab" aria-hidden="true"><img src={BADGE} alt="" /></div>
           <nav className="bnav" aria-label="Navegação">
             {[["overview", "home", "Início"], ["charges", "box", "Cobranças"], ["balance", "growth", "Saldo"], ["dev", "gear", "Developers"]].map(([k, ic, l]) => (
               <button key={k} className={tab === k ? "on" : ""} aria-label={l} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}><Ico n={ic} size={30} sw={1.9} /></button>
