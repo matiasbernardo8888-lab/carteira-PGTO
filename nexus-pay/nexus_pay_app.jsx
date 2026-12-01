@@ -122,6 +122,13 @@ select.inp option{background:#0F1018}
  .dchart{margin-top:22px;background:#1F1C23;border:1px solid #27242B;border-radius:12px;padding:22px 26px 14px}
   .menu{left:auto;right:0}
 }
+.ob{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:12px;border:1.5px solid #3A3A3E;background:transparent;color:#fff;font-size:14px;font-weight:500}
+.ob:hover{border-color:#FFC642}
+.ed{background:rgba(255,198,66,.12);border:1px dashed #FFC642;color:inherit;font:inherit;border-radius:8px;padding:2px 8px;outline:none;min-width:0;max-width:100%}
+.ed:focus{border-style:solid;background:rgba(255,198,66,.2)}
+.editnote{background:rgba(255,198,66,.1);border:1px solid rgba(255,198,66,.35);color:#FFC642;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+.dayrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.dayrow label{display:grid;gap:4px}
 .mob{display:block}.desk{display:none}.dtop,.fab{display:none}
 @media(min-width:900px){
  html,body{background:#0D0D0D}
@@ -482,6 +489,7 @@ const I = {
   db: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" /></>,
   user: <><circle cx="12" cy="8.5" r="3.6" {...F} /><path {...F} d="M4.5 20.5c.6-4 3.8-6 7.5-6s6.9 2 7.5 6H4.5Z" /></>,
   chevl: <path d="m15 6-6 6 6 6" />,
+  pencil: <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1Z" />,
 };
 function Ico({ n, size = 26, sw = 1.9 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{I[n]}</svg>;
@@ -535,18 +543,51 @@ function Area({ data }) {
 
 /* ───────── DASHBOARD (réplica do print) ───────── */
 const PERIODS = { "1d": ["Hoje", 16, 11], "7d": ["Última semana", 46, 7], "30d": ["Últimos 30 dias", 58, 23], "3m": ["Últimos 3 meses", 64, 37] };
-function Overview({ charges, balance, merchant }) {
+/* campo editável: mostra o valor formatado; em modo de edição vira um input */
+function Ed({ v, set, edit, kind = "money", style }) {
+  const [t, setT] = useState(null);
+  const fmt = kind === "money" ? brl(v) : kind === "pct" ? String(v).replace(".", ",") + "%" : String(v);
+  if (!edit) return <>{fmt}</>;
+  const base = kind === "money" ? (v / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : String(v).replace(".", ",");
+  const shown = t ?? base;
+  const onChange = (e) => {
+    const raw = e.target.value; setT(raw);
+    if (kind === "text") { set(raw); return; }
+    const n = parseFloat(raw.replace(/\./g, "").replace(",", "."));
+    if (!isNaN(n) && n >= 0) set(kind === "money" ? Math.round(n * 100) : kind === "int" ? Math.round(n) : n);
+  };
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, maxWidth: "100%" }}>
+      {kind === "money" && <span style={{ opacity: .7 }}>R$</span>}
+      <input className="ed" value={shown} inputMode={kind === "text" ? "text" : "decimal"} aria-label="Editar valor" onFocus={() => setT(base)} onBlur={() => setT(null)} onChange={onChange} style={style} />
+      {kind === "pct" && <span style={{ opacity: .7 }}>%</span>}
+    </span>
+  );
+}
+function EditBar({ edit, setEdit, reset }) {
+  return (
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <button className="ob" onClick={() => setEdit(!edit)} style={edit ? { background: "#FFC642", color: "#111", borderColor: "#FFC642", fontWeight: 700 } : null}><Ico n="pencil" size={16} sw={1.9} />{edit ? "Concluir" : "Editar valores"}</button>
+      {edit && <button className="ob" onClick={reset}>Restaurar</button>}
+    </div>
+  );
+}
+
+function Overview({ charges, balance, merchant, cu, setCu, edit, setEdit }) {
   const [period, setPeriod] = useState("7d");
   const [hide, setHide] = useState(false);
   const [dd, setDd] = useState(false);
-  const net = charges.filter((c) => c.status === "paid").reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
+  const netC = charges.filter((c) => c.status === "paid").reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
+  const V = (k, d) => cu[k] ?? d;
+  const S = (k) => (x) => setCu({ ...cu, [k]: x });
+  const net = V("net", netC), avail = V("avail", balance.available), pend = V("pend", balance.pending);
   const [label, n, seed] = PERIODS[period];
   const series = useMemo(() => cumulative(net / 100, n, seed), [net, n, seed]);
   const mask = (v) => (hide ? "R$ ••••" : brl(v));
-  const card = (lbl, v) => (
+  const card = (lbl, v, k) => (
     <div className="card" style={{ padding: "18px 12px 16px", minWidth: 0, background: "#1F1C23", borderColor: "#27242B" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-        <div style={{ fontSize: 18.5, fontWeight: 800, letterSpacing: "-.02em", whiteSpace: "nowrap" }}>{mask(v)}</div>
+        <div style={{ fontSize: 18.5, fontWeight: 800, letterSpacing: "-.02em", whiteSpace: "nowrap", minWidth: 0 }}>{edit ? <Ed v={v} set={S(k)} edit kind="money" style={{ width: 106, fontSize: 16 }} /> : mask(v)}</div>
         <button onClick={() => setHide(!hide)} aria-label={hide ? "Mostrar valores" : "Ocultar valores"} style={{ background: "transparent", border: 0, color: "#8C8A90", display: "grid", padding: 0 }}><Ico n={hide ? "eyeoff" : "eye"} size={18} sw={1.8} /></button>
       </div>
       <div style={{ fontSize: 15, fontWeight: 500, color: "#D9D7DC", marginTop: 12 }}>{lbl}</div>
@@ -565,21 +606,21 @@ function Overview({ charges, balance, merchant }) {
           {dd && <div className="menu" role="listbox">{Object.entries(PERIODS).map(([k, [l]]) => <button key={k} role="option" aria-selected={k === period} className={k === period ? "on" : ""} onClick={() => { setPeriod(k); setDd(false); }}>{l}</button>)}</div>}
         </div>
       </div>
+      <div style={{ marginTop: 16 }}><EditBar edit={edit} setEdit={setEdit} reset={() => setCu({})} /></div>
       <div className="dgrid">
-        {card("Saldo disponível", balance.available)}
-        {card("Saldo pendente", balance.pending)}
+        {card("Saldo disponível", avail, "avail")}
+        {card("Saldo pendente", pend, "pend")}
       <div className="drev">
-        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.01em" }}>{mask(net)}</div>
+        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.01em" }}>{edit ? <Ed v={net} set={S("net")} edit kind="money" style={{ width: 150, fontSize: 26, textAlign: "center" }} /> : mask(net)}</div>
         <div style={{ fontSize: 16, fontWeight: 500, color: "#D9D7DC", marginTop: 6 }}>Faturamento Líquido</div>
       </div>
       </div>
       <div className="dchart"><Area data={series} /></div>
     </div>
-    <DeskDash charges={charges} merchant={merchant} />
+    <DeskDash charges={charges} merchant={merchant} cu={cu} setCu={setCu} edit={edit} setEdit={setEdit} />
     </>
   );
 }
-
 
 /* ───────── DASHBOARD DE COMPUTADOR (réplica do print) ───────── */
 function TxChart({ data }) {
@@ -602,31 +643,39 @@ function TxChart({ data }) {
   );
 }
 
-function DeskDash({ charges, merchant }) {
+function DeskDash({ charges, merchant, cu, setCu, edit, setEdit }) {
   const [period, setPeriod] = useState("7d");
   const [dd, setDd] = useState(false);
   const paid = charges.filter((c) => c.status === "paid");
   const gross = paid.reduce((s, c) => s + c.amount, 0);
-  const net = paid.reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
-  const y = new Date(); y.setDate(y.getDate() - 1);
-  const ontem = paid.filter((c) => new Date(c.at).toDateString() === y.toDateString()).reduce((s, c) => s + c.amount, 0);
+  const netC = paid.reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
+  const yd = new Date(); yd.setDate(yd.getDate() - 1);
+  const ontem = paid.filter((c) => new Date(c.at).toDateString() === yd.toDateString()).reduce((s, c) => s + c.amount, 0);
   const done = charges.filter((c) => c.status !== "pending").length;
   const approvedPct = done ? Math.round((paid.length / done) * 100) : 0;
   const refunded = charges.filter((c) => c.status === "refunded").reduce((s, c) => s + c.amount, 0);
-  const refundPct = gross + refunded ? (refunded / (gross + refunded)) * 100 : 0;
+  const refundPct = gross + refunded ? Math.round((refunded / (gross + refunded)) * 10000) / 100 : 0;
+  const V = (k, d) => cu[k] ?? d;
+  const S = (k) => (x) => setCu({ ...cu, [k]: x });
+  const net = V("net", netC), sales = V("sales", paid.length);
+  const ticket = V("ticket", paid.length ? Math.round(gross / paid.length) : 0);
+  const yday = V("yday", ontem), approved = V("approved", gross), refPct = V("refund", refundPct), cb = V("cb", 0), apprPct = V("apprPct", approvedPct);
   const [label, , seed] = PERIODS[period];
-  const days = useMemo(() => { const c = cumulative(net / 100, 8, seed); return c.map((v, i) => Math.max(v - (c[i - 1] || 0), 0)); }, [net, seed]);
-  const stat = (ic, lbl, val) => (
+  const daysAuto = useMemo(() => { const c = cumulative(net / 100, 8, seed); return c.map((v, i) => Math.round(Math.max(v - (c[i - 1] || 0), 0) * 100)); }, [net, seed]);
+  const days = cu.days ?? daysAuto;
+  const setDay = (i) => (x) => setCu({ ...cu, days: days.map((d, j) => (j === i ? x : d)) });
+  const stat = (ic, lbl, node) => (
     <div className="dcard">
       <Ico n={ic} size={28} sw={1.7} />
       <div style={{ fontSize: 13, marginTop: 14, color: "#EDEDED" }}>{lbl}</div>
-      <div style={{ fontSize: 26, fontWeight: 800, marginTop: 10, letterSpacing: "-.01em" }}>{val}</div>
+      <div style={{ fontSize: 26, fontWeight: 800, marginTop: 10, letterSpacing: "-.01em" }}>{node}</div>
     </div>
   );
-  const bar = (lbl, right, pct) => (
+  const bar = (lbl, right, pct, extra) => (
     <div style={{ marginBottom: 26 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, marginBottom: 12 }}><span>{lbl}</span><span style={{ color: "#9A9A9E", fontSize: 14 }}>{right}</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 15, marginBottom: 12 }}><span>{lbl}</span><span style={{ color: "#9A9A9E", fontSize: 14 }}>{right}</span></div>
       <div style={{ height: 11, borderRadius: 8, background: "#333337", overflow: "hidden" }}><div style={{ width: Math.min(pct, 100) + "%", height: "100%", background: "#FFC642", borderRadius: 8 }} /></div>
+      {extra}
     </div>
   );
   return (
@@ -634,31 +683,39 @@ function DeskDash({ charges, merchant }) {
       <div className="banner"><img src={BANNER} alt="A elite do mercado tem um novo ponto de encontro." /></div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, margin: "20px 0 18px", flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.02em" }}>Olá, {merchant}</h1>
+          <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.02em" }}>Olá, <Ed v={merchant} set={S("name")} edit={edit} kind="text" style={{ width: 240, fontSize: 26 }} /></h1>
           <p style={{ fontSize: 16, marginTop: 2 }}>Acompanhe o histórico de sua conta</p>
         </div>
-        <div style={{ display: "flex", gap: 8, position: "relative" }}>
+        <div style={{ display: "flex", gap: 8, position: "relative", flexWrap: "wrap" }}>
+          <EditBar edit={edit} setEdit={setEdit} reset={() => setCu({})} />
           <button className="ob" aria-haspopup="listbox" aria-expanded={dd} onClick={() => setDd(!dd)}><Ico n="cal" size={18} sw={1.8} />{label}</button>
           <button className="ob" style={{ width: 180, justifyContent: "flex-start" }}>Produtos</button>
           {dd && <div className="menu" role="listbox" style={{ top: "calc(100% + 6px)", right: 190, left: "auto", minWidth: 190 }}>{Object.entries(PERIODS).map(([k, [l]]) => <button key={k} role="option" aria-selected={k === period} className={k === period ? "on" : ""} onClick={() => { setPeriod(k); setDd(false); }}>{l}</button>)}</div>}
         </div>
       </div>
+      {edit && <div className="editnote">Modo edição: clique em qualquer valor para trocar. As alterações ficam salvas neste navegador.</div>}
       <div className="stats4">
-        {stat("dollar", "Valor líquido", brl(net))}
-        {stat("cart", "Vendas", String(paid.length))}
-        {stat("db", "Ticket médio", brl(paid.length ? Math.round(gross / paid.length) : 0))}
-        {stat("cal", "Vendas ontem", brl(ontem))}
+        {stat("dollar", "Valor líquido", <Ed v={net} set={S("net")} edit={edit} style={{ width: "100%" }} />)}
+        {stat("cart", "Vendas", <Ed v={sales} set={S("sales")} edit={edit} kind="int" style={{ width: 110 }} />)}
+        {stat("db", "Ticket médio", <Ed v={ticket} set={S("ticket")} edit={edit} style={{ width: "100%" }} />)}
+        {stat("cal", "Vendas ontem", <Ed v={yday} set={S("yday")} edit={edit} style={{ width: "100%" }} />)}
       </div>
       <div className="g2c">
         <div className="dcard" style={{ padding: "40px 46px 30px" }}>
           <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 30 }}>Transações</div>
-          <TxChart data={days} />
+          <TxChart data={days.map((d) => d / 100)} />
+          {edit && (
+            <div className="dayrow">
+              {days.map((d, i) => <label key={i} style={{ fontSize: 12, color: "#9A9A9E" }}>Dia {i + 1}<Ed v={d} set={setDay(i)} edit kind="money" style={{ width: "100%" }} /></label>)}
+            </div>
+          )}
         </div>
         <div className="dcard" style={{ padding: "34px 32px" }}>
           <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 14 }}>Saúde da conta</div>
-          {bar("Pagamentos aprovados", brl(gross), approvedPct)}
-          {bar("Reembolsos", refundPct.toFixed(2).replace(".", ",") + "%", refundPct)}
-          {bar("Chargeback", "0,00%", 0)}
+          {bar("Pagamentos aprovados", <Ed v={approved} set={S("approved")} edit={edit} style={{ width: 110 }} />, apprPct,
+            edit && <div style={{ fontSize: 12, color: "#9A9A9E", marginTop: 8 }}>Barra preenchida em <Ed v={apprPct} set={S("apprPct")} edit kind="pct" style={{ width: 60 }} /></div>)}
+          {bar("Reembolsos", <Ed v={refPct} set={S("refund")} edit={edit} kind="pct" style={{ width: 70 }} />, refPct)}
+          {bar("Chargeback", <Ed v={cb} set={S("cb")} edit={edit} kind="pct" style={{ width: 70 }} />, cb)}
         </div>
       </div>
     </div>
@@ -941,6 +998,9 @@ export default function NexusPay() {
   const [openNew, setOpenNew] = useState(false);
   const [menu, setMenu] = useState(false);
   const [merchant, setMerchant] = useState("Sua empresa");
+  const [edit, setEdit] = useState(false);
+  const [cu, setCuRaw] = useState(() => { try { return JSON.parse(localStorage.getItem("applyfy.valores") || "{}"); } catch { return {}; } });
+  const setCu = (v) => { setCuRaw(v); try { localStorage.setItem("applyfy.valores", JSON.stringify(v)); } catch { /* sem armazenamento */ } };
   const [kyc, setKyc] = useState(SKIP_AUTH ? "pending" : "under_review");
   const [charges, setCharges] = useState(seedCharges);
   const [links, setLinks] = useState(seedLinks);
@@ -966,6 +1026,9 @@ export default function NexusPay() {
     setBalance((b) => ({ ...b, available: b.available - amount - fee }));
   };
   const netTop = charges.filter((c) => c.status === "paid").reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
+  const nm = cu.name ?? merchant;
+  const metaTop = cu.meta ?? 10000000;
+  const topVal = cu.top ?? cu.net ?? netTop;
   const go = (t, withNew) => { setTab(t); setOpenNew(!!withNew); };
 
   return (
@@ -991,10 +1054,10 @@ export default function NexusPay() {
             <button className="ico mbell" aria-label="Notificações"><Ico n="bell" size={26} /></button>
             <div className="dtop">
               <img src={COIN} alt="" width="26" height="30" style={{ objectFit: "contain" }} />
-              <span>{brl(netTop)}</span>
-              <div className="meta"><i style={{ width: Math.min(netTop / 1000000 * 100, 100) + "%" }} /></div>
-              <span>R$ 10.000,00</span>
-              <div className="upill"><span className="av"><Ico n="user" size={22} /></span><b>{merchant}</b><Ico n="chev" size={16} sw={2.4} /></div>
+              <span><Ed v={topVal} set={(x) => setCu({ ...cu, top: x })} edit={edit} style={{ width: 100 }} /></span>
+              <div className="meta"><i style={{ width: Math.min((topVal / (metaTop || 1)) * 100, 100) + "%" }} /></div>
+              <span><Ed v={metaTop} set={(x) => setCu({ ...cu, meta: x })} edit={edit} style={{ width: 110 }} /></span>
+              <div className="upill"><span className="av"><Ico n="user" size={22} /></span><b>{nm}</b><Ico n="chev" size={16} sw={2.4} /></div>
             </div>
           </header>
           {menu && (
@@ -1014,7 +1077,7 @@ export default function NexusPay() {
                 <button className="btn2" onClick={() => setKyc("approved")}>Simular aprovação (demo)</button>
               </div>
             )}
-            {tab === "overview" && <Overview charges={charges} balance={balance} merchant={merchant} />}
+            {tab === "overview" && <Overview charges={charges} balance={balance} merchant={nm} cu={cu} setCu={setCu} edit={edit} setEdit={setEdit} />}
             {tab.startsWith("soon:") && <Soon title={tab.slice(5)} />}
             {tab === "charges" && <Charges key={String(openNew)} charges={charges} onCreate={handleCharge} autoOpen={openNew} />}
             {tab === "links" && <Links links={links} setLinks={setLinks} />}
