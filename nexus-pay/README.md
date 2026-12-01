@@ -1,4 +1,4 @@
-# NEXUS PAY
+# APPLYFY
 
 Gateway de pagamentos (Pix, cartão, boleto) — protótipo do painel + PRD + schema.
 
@@ -9,7 +9,8 @@ Gateway de pagamentos (Pix, cartão, boleto) — protótipo do painel + PRD + sc
 | `NEXUS_PAY_PRD.md` | PRD: escopo, telas, regras de negócio, API, webhooks |
 | `nexus_pay_schema.sql` | Schema Supabase/PostgreSQL (21 tabelas, ledger, RLS, funções) |
 | `nexus_pay_app.jsx` | Painel do lojista (React, dados simulados) |
-| `brand/` | Logo em PNG (ícone 512/1024 e horizontal) e SVG |
+| `brand/` | Logo APPLYFY em PNG (horizontal, marca e ícone 512/1024) |
+| `index.html` | Painel pronto para abrir no navegador |
 
 ## Rodar o painel
 
