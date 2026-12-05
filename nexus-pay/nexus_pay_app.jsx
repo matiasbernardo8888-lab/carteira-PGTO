@@ -127,6 +127,17 @@ select.inp option{background:#0F1018}
 .ed{box-sizing:content-box;background:transparent;border:1px solid transparent;color:inherit;font:inherit;letter-spacing:inherit;border-radius:8px;padding:0 4px;margin:0 -4px;outline:none;min-width:2ch;max-width:100%;cursor:text}
 .ed:hover{border:1px dashed rgba(255,198,66,.55)}
 .ed:focus{border:1px solid #FFC642;background:rgba(255,198,66,.14)}
+.nbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#FF4D4F;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+.npanel{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,calc(100vw - 36px));background:#25222B;border:1px solid #2f2c35;border-radius:14px;padding:14px;z-index:90;box-shadow:0 14px 40px rgba(0,0,0,.55);text-align:left;color:#fff;font-weight:400}
+.nlink{background:transparent;border:0;color:#FFC53D;font-size:12px;padding:0}
+.nitem{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid #2f2c35}
+.nitem:last-child{border-bottom:0}
+.ndot{width:8px;height:8px;border-radius:50%;background:#FFC53D;margin-top:6px;flex:none}
+.ntoast{position:fixed;top:14px;right:14px;max-width:340px;z-index:120;display:flex;gap:12px;align-items:center;background:#25222B;border:1px solid #3a3641;border-left:4px solid #FFC53D;border-radius:14px;padding:12px 16px;box-shadow:0 14px 40px rgba(0,0,0,.55);animation:ntin .25s ease-out;cursor:pointer;color:#fff}
+.ntoast img{width:34px;height:34px;border-radius:50%;background:#FFC53D;padding:6px;box-sizing:border-box;flex:none}
+@keyframes ntin{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:600px){.ntoast{left:12px;right:12px;max-width:none}}
+
 .mob{display:block}.desk{display:none}.dtop,.fab{display:none}
 @media(min-width:900px){
  html,body{background:#0D0D0D}
@@ -719,6 +730,52 @@ function DeskDash({ charges, merchant, cu, setCu }) {
   );
 }
 
+
+/* ───────── NOTIFICAÇÕES ───────── */
+function haQuanto(t) {
+  const m = Math.floor((Date.now() - t) / 60000);
+  return m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d`;
+}
+function NotifBell({ notes, open, setOpen, markAll, clear, onTest, perm, askPerm }) {
+  const unread = notes.filter((n) => !n.read).length;
+  return (
+    <div style={{ position: "relative" }}>
+      <button className="ico" aria-label="Notificações" aria-expanded={open} onClick={() => setOpen(!open)} style={{ position: "relative" }}>
+        <Ico n="bell" size={26} />
+        {unread > 0 && <span className="nbadge">{unread > 9 ? "9+" : unread}</span>}
+      </button>
+      {open && (
+        <div className="npanel" role="dialog" aria-label="Notificações">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <b style={{ fontSize: 16 }}>Notificações</b>
+            <span style={{ display: "flex", gap: 12 }}>
+              {unread > 0 && <button className="nlink" onClick={markAll}>Marcar como lidas</button>}
+              {notes.length > 0 && <button className="nlink" onClick={clear}>Limpar</button>}
+            </span>
+          </div>
+          <div style={{ maxHeight: 320, overflowY: "auto" }}>
+            {notes.length === 0 && <div style={{ color: "#9A9A9E", fontSize: 14, padding: "18px 4px" }}>Nenhuma notificação por enquanto.</div>}
+            {notes.map((n) => (
+              <div key={n.id} className="nitem">
+                {!n.read && <i className="ndot" />}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: 14 }}>{n.title}</div>
+                  {n.body && <div style={{ fontSize: 13, color: "#C9C7CD", marginTop: 2 }}>{n.body}</div>}
+                  <div style={{ fontSize: 11, color: "#8C8A90", marginTop: 4 }}>{haQuanto(n.at)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10, paddingTop: 10, borderTop: "1px solid #2f2c35" }}>
+            {perm !== "granted" && perm !== "unsupported" && <button className="ob" style={{ height: 36, padding: "0 12px", fontSize: 13 }} onClick={askPerm}>Ativar avisos no aparelho</button>}
+            <button className="ob" style={{ height: 36, padding: "0 12px", fontSize: 13 }} onClick={onTest}>Enviar teste</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ───────── COBRANÇAS ───────── */
 function NewChargeModal({ onClose, onCreate }) {
   const [method, setMethod] = useState("pix");
@@ -1022,6 +1079,28 @@ export default function NexusPay() {
     setBalance((b) => ({ ...b, available: b.available - amount - fee }));
   };
   const netTop = charges.filter((c) => c.status === "paid").reduce((s, c) => s + c.amount - calcFee(c.method, c.amount, c.installments), 0);
+  const [notes, setNotes] = useState(() => { try { return JSON.parse(localStorage.getItem("applyfy.notificacoes") || "[]"); } catch { return []; } });
+  const [nOpen, setNOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  useEffect(() => { try { localStorage.setItem("applyfy.notificacoes", JSON.stringify(notes.slice(0, 50))); } catch { /* sem armazenamento */ } }, [notes]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { try { if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch { /* sem service worker */ } }, []);
+  // Dispara uma notificação: aparece no sino, em um aviso na tela e, se permitido, no aparelho.
+  const notify = (title, body = "") => {
+    const n = { id: Date.now() + Math.random(), title, body, at: Date.now(), read: false };
+    setNotes((p) => [n, ...p].slice(0, 50)); setToast(n);
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const opts = { body, icon: "icon-192.png", badge: "icon-192.png", tag: String(n.id) };
+        navigator.serviceWorker && navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(title, opts) : new Notification(title, opts))).catch(() => new Notification(title, opts));
+        if (!navigator.serviceWorker) new Notification(title, opts);
+      }
+    } catch { /* o aparelho recusou */ }
+  };
+  useEffect(() => { window.applyfyNotify = notify; return () => { delete window.applyfyNotify; }; });
+  const askPerm = async () => { try { setPerm(await Notification.requestPermission()); } catch { /* sem suporte */ } };
+  const bellProps = { notes, open: nOpen, setOpen: (v) => { setNOpen(v); if (!v) setNotes((p) => p.map((x) => ({ ...x, read: true }))); }, markAll: () => setNotes((p) => p.map((x) => ({ ...x, read: true }))), clear: () => setNotes([]), onTest: () => notify("Bom dia", "Esta é uma notificação de teste do Applyfy."), perm, askPerm };
   const nm = cu.name || merchant;
   const setName = (x) => setCu({ ...cu, name: x });
   const metaTop = cu.meta ?? 10000000;
@@ -1048,12 +1127,13 @@ export default function NexusPay() {
           <header className="top">
             <button className="ico mbtn" aria-label="Abrir menu" onClick={() => setMenu(true)}><Ico n="menu" size={26} sw={1.7} /></button>
             <span className="toplogo"><Logo size={19} /></span>
-            <button className="ico mbell" aria-label="Notificações"><Ico n="bell" size={26} /></button>
+            <span className="mbell"><NotifBell {...bellProps} /></span>
             <div className="dtop">
               <img src={COIN} alt="" width="26" height="30" style={{ objectFit: "contain" }} />
               <span><Ed v={topVal} set={(x) => setCu({ ...cu, top: x })} style={{ width: 100 }} /></span>
               <div className="meta"><i style={{ width: Math.min((topVal / (metaTop || 1)) * 100, 100) + "%" }} /></div>
               <span><Ed v={metaTop} set={(x) => setCu({ ...cu, meta: x })} style={{ width: 110 }} /></span>
+              <NotifBell {...bellProps} />
               <div className="upill"><span className="av"><Ico n="user" size={22} /></span><b><Ed v={nm} set={setName} kind="text" /></b><Ico n="chev" size={16} sw={2.4} /></div>
             </div>
           </header>
@@ -1083,6 +1163,12 @@ export default function NexusPay() {
             {tab === "dev" && <Developers kyc={kyc} />}
           </main>
           </div>
+          {toast && (
+            <div className="ntoast" role="status" onClick={() => setToast(null)}>
+              <img src={BADGE} alt="" />
+              <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 15 }}>{toast.title}</div>{toast.body && <div style={{ fontSize: 13, color: "#C9C7CD", marginTop: 2 }}>{toast.body}</div>}</div>
+            </div>
+          )}
           <div className="fab" aria-hidden="true"><img src={BADGE} alt="" /></div>
           <nav className="bnav" aria-label="Navegação">
             {[["overview", "home", "Início"], ["charges", "box", "Cobranças"], ["balance", "growth", "Saldo"], ["dev", "gear", "Developers"]].map(([k, ic, l]) => (
